@@ -1,0 +1,51 @@
+{
+  "name": "cucuridu-desktop",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
+  },
+  "build": {
+    "appId": "it.arco2121.cucuridu",
+    "productName": "CucuRidu",
+    "directories": {
+      "output": "../mobile/out"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      {
+        "from": "../mobile/www",
+        "to": "www"
+      }
+    ],
+    "win": {
+      "icon": "../mobile/assets/icon-only.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "CucuRidu-Windows-Setup.exe"
+    },
+    "mac": {
+      "icon": "../mobile/assets/icon-only.png",
+      "category": "public.app-category.games",
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "artifactName": "CucuRidu-macOS.dmg"
+    },
+    "linux": {
+      "icon": "../mobile/assets/icon-only.png",
+      "category": "Game",
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "artifactName": "CucuRidu-Linux.AppImage"
+    }
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}
