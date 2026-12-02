@@ -117,7 +117,7 @@ jobs:
       - name: Compila IPA per iOS (Unsigned / Sideload)
         run: |
           mkdir -p mobile/out build/ios/Payload
-          xcodebuild -workspace mobile/ios/App/App.xcworkspace \
+          xcodebuild -project mobile/ios/App/App.xcodeproj \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -129,7 +129,7 @@ jobs:
       - name: Compila DMG per macOS (Mac Catalyst)
         run: |
           mkdir -p build/macos
-          xcodebuild -workspace mobile/ios/App/App.xcworkspace \
+          xcodebuild -project mobile/ios/App/App.xcodeproj \
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=macOS,variant=Mac Catalyst' \
