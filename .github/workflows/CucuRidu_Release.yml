@@ -56,7 +56,7 @@ jobs:
       - name: Carica APK negli Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: CucuRidu
+          name: CucuRidu-Android
           path: mobile/out/*.apk
 
       - name: Leggi versione da package.json
@@ -70,4 +70,93 @@ jobs:
           tag_name: v${{ steps.pkg.outputs.version }}
           name: CucuRidu v${{ steps.pkg.outputs.version }}
           files: mobile/out/*.apk
+          make_latest: true
+
+  build-apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Installa dipendenze e sincronizza Capacitor iOS
+        run: |
+          npm ci
+          cd mobile && npm ci
+          cd ..
+          node build_mobile.js
+          cd mobile && npx cap sync ios
+
+      - name: Registra file Swift e abilita Mac Catalyst in Xcode
+        run: |
+          gem install xcodeproj --no-document
+          ruby -e '
+            require "xcodeproj"
+            proj = Xcodeproj::Project.open("mobile/ios/App/App.xcodeproj")
+            target = proj.targets.find { |t| t.name == "App" }
+            group = proj.main_group.find_subpath("App", true)
+
+            ["LanServerPlugin.swift", "MainViewController.swift"].each do |filename|
+              unless group.files.any? { |f| f.path == filename }
+                file_ref = group.new_reference(filename)
+                target.add_file_references([file_ref])
+              end
+            end
+
+            target.build_configurations.each do |config|
+              config.build_settings["SUPPORTS_MACCATALYST"] = "YES"
+              config.build_settings["DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER"] = "YES"
+              config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
+            end
+            proj.save
+          '
+
+      - name: Compila IPA per iOS (Unsigned / Sideload)
+        run: |
+          mkdir -p mobile/out build/ios/Payload
+          xcodebuild -workspace mobile/ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/CucuRidu-iOS.xcarchive \
+            archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          cp -r build/CucuRidu-iOS.xcarchive/Products/Applications/App.app build/ios/Payload/CucuRidu.app
+          cd build/ios && zip -r ../../mobile/out/CucuRidu-iOS.ipa Payload
+
+      - name: Compila DMG per macOS (Mac Catalyst)
+        run: |
+          mkdir -p build/macos
+          xcodebuild -workspace mobile/ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -archivePath build/CucuRidu-macOS.xcarchive \
+            archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          cp -r build/CucuRidu-macOS.xcarchive/Products/Applications/App.app build/macos/CucuRidu.app
+          hdiutil create -volname "CucuRidu" -srcfolder build/macos/CucuRidu.app -ov -format UDZO mobile/out/CucuRidu-macOS.dmg
+
+      - name: Carica IPA e DMG negli Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CucuRidu-Apple
+          path: |
+            mobile/out/CucuRidu-iOS.ipa
+            mobile/out/CucuRidu-macOS.dmg
+
+      - name: Leggi versione da package.json
+        id: pkg
+        run: echo "version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+
+      - name: Pubblica IPA e DMG su GitHub Releases
+        if: github.event.inputs.mode != 'debug'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.pkg.outputs.version }}
+          name: CucuRidu v${{ steps.pkg.outputs.version }}
+          files: |
+            mobile/out/CucuRidu-iOS.ipa
+            mobile/out/CucuRidu-macOS.dmg
           make_latest: true
