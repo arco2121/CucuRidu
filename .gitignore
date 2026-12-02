@@ -142,17 +142,36 @@ vite.config.ts.timestamp-*
 
 public/dist/**
 
-# Build output e file generati Mobile / Android
+# Build output e file generati Mobile (Android / iOS / macOS)
 mobile/www/
 mobile/out/
+mobile/build/
 mobile/node_modules/
+
+# Android
 mobile/android/app/src/main/assets/public/
 mobile/android/.gradle/
 mobile/android/build/
 mobile/android/app/build/
 mobile/android/local.properties
 
-# Chiavi di firma private (MAI su GitHub)
+# iOS / macOS / Xcode
+mobile/ios/App/App/public/
+mobile/ios/App/Pods/
+mobile/ios/**/.build/
+**/DerivedData/
+**/xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.ipa
+*.dmg
+.DS_Store
+
+# Chiavi di firma e certificati privati (MAI su GitHub)
 *.keystore
 *.jks
 keystore.properties
+*.p12
+*.p8
+*.cer
+*.mobileprovision
