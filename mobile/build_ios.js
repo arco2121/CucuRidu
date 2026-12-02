@@ -24,7 +24,7 @@ fs.mkdirSync(path.join(mobileDir, 'build', 'ios', 'Payload'), { recursive: true 
 fs.mkdirSync(path.join(mobileDir, 'build', 'macos'), { recursive: true });
 
 run(
-    'xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/CucuRidu-iOS.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""',
+    'xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -archivePath build/CucuRidu-iOS.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""',
     mobileDir
 );
 fs.cpSync(
@@ -35,7 +35,7 @@ fs.cpSync(
 run('zip -r ../../out/CucuRidu-iOS.ipa Payload', path.join(mobileDir, 'build', 'ios'));
 
 run(
-    'xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination "generic/platform=macOS,variant=Mac Catalyst" -archivePath build/CucuRidu-macOS.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""',
+    'xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "generic/platform=macOS,variant=Mac Catalyst" -archivePath build/CucuRidu-macOS.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""',
     mobileDir
 );
 fs.cpSync(
