@@ -15,7 +15,7 @@ const run = (cmd, cwd) => {
 };
 
 // 1. Compila asset web, template EJS e bundle motore LAN
-run('node build_mobile.js', ROOT);
+run('node build_local.js', ROOT);
 
 // 2. Sincronizza www/ e plugin nativi nel progetto Android
 run('npx cap sync android', MOBILE_DIR);
