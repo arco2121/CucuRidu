@@ -83,7 +83,7 @@ jobs:
           npm ci
           cd mobile && npm ci
           cd ..
-          node build_mobile.js
+          node build_local.js
           cd mobile && npx cap sync ios
 
       - name: Registra file Swift in Xcode
@@ -126,8 +126,53 @@ jobs:
           name: CucuRidu-iOS
           path: mobile/out/CucuRidu-iOS.ipa
 
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            artifact: CucuRidu-Windows
+            ext: exe
+          - os: macos-latest
+            platform: mac
+            artifact: CucuRidu-macOS
+            ext: dmg
+          - os: ubuntu-latest
+            platform: linux
+            artifact: CucuRidu-Linux
+            ext: AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Genera bundle web offline
+        run: |
+          npm ci
+          node build_local.js
+
+      - name: Compila pacchetto Desktop (${{ matrix.platform }})
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          cd desktop
+          npm ci
+          npm run build:${{ matrix.platform }}
+
+      - name: Carica eseguibile negli Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: mobile/out/*.${{ matrix.ext }}
+
   publish-release:
-    needs: [build-apk, build-ios]
+    needs: [build-apk, build-ios, build-desktop]
     if: github.event.inputs.mode != 'debug'
     runs-on: ubuntu-latest
     steps:
@@ -137,7 +182,7 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Pubblica APK e IPA su GitHub Releases
+      - name: Pubblica eseguibili su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.build-apk.outputs.version }}

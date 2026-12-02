@@ -175,3 +175,8 @@ keystore.properties
 *.p8
 *.cer
 *.mobileprovision
+
+desktop/node_modules/
+desktop/www/
+*.exe
+*.AppImage
