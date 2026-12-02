@@ -12,9 +12,14 @@ on:
           - debug
           - release
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pkg.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -53,26 +58,17 @@ jobs:
             npm run apk:release
           fi
 
+      - name: Leggi versione da package.json
+        id: pkg
+        run: echo "version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+
       - name: Carica APK negli Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: CucuRidu-Android
           path: mobile/out/*.apk
 
-      - name: Leggi versione da package.json
-        id: pkg
-        run: echo "version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
-
-      - name: Pubblica APK su GitHub Releases
-        if: github.event.inputs.mode != 'debug'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.pkg.outputs.version }}
-          name: CucuRidu v${{ steps.pkg.outputs.version }}
-          files: mobile/out/*.apk
-          make_latest: true
-
-  build-apple:
+  build-ios:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +86,7 @@ jobs:
           node build_mobile.js
           cd mobile && npx cap sync ios
 
-      - name: Registra file Swift e abilita Mac Catalyst in Xcode
+      - name: Registra file Swift in Xcode
         run: |
           gem install xcodeproj --no-document
           ruby -e '
@@ -107,8 +103,6 @@ jobs:
             end
 
             target.build_configurations.each do |config|
-              config.build_settings["SUPPORTS_MACCATALYST"] = "YES"
-              config.build_settings["DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER"] = "YES"
               config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
             end
             proj.save
@@ -126,37 +120,27 @@ jobs:
           cp -r build/CucuRidu-iOS.xcarchive/Products/Applications/App.app build/ios/Payload/CucuRidu.app
           cd build/ios && zip -r ../../mobile/out/CucuRidu-iOS.ipa Payload
 
-      - name: Compila DMG per macOS (Mac Catalyst)
-        run: |
-          mkdir -p build/macos
-          xcodebuild -project mobile/ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
-            -archivePath build/CucuRidu-macOS.xcarchive \
-            archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          cp -r build/CucuRidu-macOS.xcarchive/Products/Applications/App.app build/macos/CucuRidu.app
-          hdiutil create -volname "CucuRidu" -srcfolder build/macos/CucuRidu.app -ov -format UDZO mobile/out/CucuRidu-macOS.dmg
-
-      - name: Carica IPA e DMG negli Artifacts
+      - name: Carica IPA negli Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: CucuRidu-Apple
-          path: |
-            mobile/out/CucuRidu-iOS.ipa
-            mobile/out/CucuRidu-macOS.dmg
+          name: CucuRidu-iOS
+          path: mobile/out/CucuRidu-iOS.ipa
 
-      - name: Leggi versione da package.json
-        id: pkg
-        run: echo "version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+  publish-release:
+    needs: [build-apk, build-ios]
+    if: github.event.inputs.mode != 'debug'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica tutti gli Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
 
-      - name: Pubblica IPA e DMG su GitHub Releases
-        if: github.event.inputs.mode != 'debug'
+      - name: Pubblica APK e IPA su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.pkg.outputs.version }}
-          name: CucuRidu v${{ steps.pkg.outputs.version }}
-          files: |
-            mobile/out/CucuRidu-iOS.ipa
-            mobile/out/CucuRidu-macOS.dmg
+          tag_name: v${{ needs.build-apk.outputs.version }}
+          name: CucuRidu v${{ needs.build-apk.outputs.version }}
+          files: release-assets/*
           make_latest: true
