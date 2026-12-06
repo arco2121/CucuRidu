@@ -1687,7 +1687,7 @@
       "genere": "f"
     },
     {
-      "nome": "La Comunità LGBTQI A C A B",
+      "nome": "La Comunità LGBTQIA+",
       "genere": "f"
     },
     {
@@ -1696,6 +1696,22 @@
     },
     {
       "nome": "Matthew (imgravida moto)",
+      "genere": "m"
+    },
+    {
+      "nome": "Il Lungo, Il Corto e il Paccioccone",
+      "genere": "p"
+    },
+    {
+      "nome": "Santa Maria Abate Di Nuove Vedute",
+      "genere": "f"
+    },
+    {
+      "nome": "Max Felicitas",
+      "genere": "m"
+    },
+    {
+      "nome": "Bambino Randomico",
       "genere": "m"
     }
   ],
