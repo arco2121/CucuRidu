@@ -80,8 +80,14 @@
    enorme sui monitor larghi. */
 .game_main_con {
     display: flex;
-    justify-content: center;
-    align-items: center;
+    /* "safe center": centra finche' il contenuto ci sta, se e' piu alto parte
+       dall'alto. Con "center" semplice l'eccedenza esce sopra, dove non si puo'
+       scorrere. La prima riga di ogni coppia vale per i browser che non
+       conoscono "safe" */
+    justify-content: flex-start;
+    justify-content: safe center;
+    align-items: flex-start;
+    align-items: safe center;
     flex-direction: row;
     width: 100%;
     max-width: 1150px;
@@ -388,7 +394,8 @@
         width: 100%;
         /* prima 10px: gli elementi arrivavano quasi a toccare il bordo */
         padding: 0 16px;
-        justify-content: center;
+        justify-content: flex-start;
+        justify-content: safe center;
         flex-direction: column;
         align-items: center;
     }
@@ -635,7 +642,8 @@
 --------------------------------------------------- */
 .game_side_choice_r {
     width: 70%;
-    height: 15rem;
+    /* minima e non fissa: una frase lunga deve poter allungare il riquadro */
+    min-height: 15rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -645,11 +653,6 @@
     width: 40%;
 }
 
-.game_main_con:has(.game_side_choice_r) {
-    justify-content: center;
-    align-items: center;
-}
-
 .game_choice_card_con {
     width: 70%;
 }
@@ -657,7 +660,6 @@
 @media (max-width: 840px) {
     .game_side_choice_r {
         width: 100%;
-        height: 15rem;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
@@ -1140,8 +1142,5 @@
     }
     .game_side_l {
         justify-content: normal;
-    }
-    .game_main_con:has(.game_side_choice_r) {
-        justify-content: flex-start;
     }
 }

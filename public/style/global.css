@@ -851,6 +851,10 @@ input:active {
 
 .noInternet_img {
     width: 90%;
+    /* col telefono in orizzontale l'immagine occupava tutto lo schermo e
+       spingeva fuori la scritta */
+    max-height: 45vh;
+    object-fit: contain;
     margin-bottom: 10px;
     flex-grow: 1;
 }
