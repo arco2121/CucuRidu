@@ -3,6 +3,8 @@ let lockConnectionState = false;
 const toggleConnectionState = () => lockConnectionState = !lockConnectionState;
 
 document.addEventListener("DOMContentLoaded", () => {
+    if (fromBackEnd["lanMode"]) return;
+
     const showByConnectionManager = document.querySelectorAll(".showByConnectionManager");
 
     /**

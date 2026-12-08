@@ -1133,7 +1133,7 @@
     }
 }
 
-@media (max-height: 850px) {
+@media (max-height: 850px) and (orientation: portrait) {
     .game_main_con {
         justify-content: flex-start;
         overflow-y: scroll;

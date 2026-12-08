@@ -13,7 +13,7 @@ const attempt = async (operation, fallback) => {
     catch (err) {return await fallback(err);}
 };
 const ENV = {
-    version: require('../../package.json').version,
+    version: require('./package.json').version,
     ...envFiles,
     ...process.env
 };
