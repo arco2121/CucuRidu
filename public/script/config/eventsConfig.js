@@ -59,7 +59,7 @@ const navigateWithLoading = (url, forget = false) => {
             else
                 window.location.replace(resolvedUrl)
         }
-    }, timing);
+    }, timing + 1000);
 };
 
 const fragmentRendered = new Event("fragmentRendered");
