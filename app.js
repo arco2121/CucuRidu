@@ -43,7 +43,7 @@ process.on('uncaughtException', (err) => {
 });
 
 const initApp = async () => {
-    if (local) console.log(ENV, '\n');
+    if (ENV.SHOW_ENV === "true") console.log(ENV, '\n');
     if (!cluster || manutenzione) return await singleApp(local, port, allowedOrigins, ENV, null, manutenzione);
     await attempt(
         () => clusterApp(local, port, allowedOrigins, ENV, null, manutenzione),

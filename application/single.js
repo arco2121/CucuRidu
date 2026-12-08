@@ -42,7 +42,7 @@ const singleApp = async (local, port, allowedOrigins, env = {}, timeout = 360000
 
     //App Config
     appConfig(app, serverSession, TEMPORARY_TOKEN, Stanze, allowedOrigins, local, timeout,
-        { version: env.npm_package_version }, segnalazioni, env.SEGNALAZIONI_KEY || null, manutenzione);
+        { version: env.version }, segnalazioni, env.SEGNALAZIONI_KEY || null, manutenzione);
 
     //ServerIO Config
     serverConfig(server, serverSession, TEMPORARY_TOKEN, Stanze, generationMemory, timeout, segnalazioni);

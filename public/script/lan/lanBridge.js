@@ -588,7 +588,7 @@
             [],
             true,
             30 * 60 * 1000,
-            { version: "1.6.0", cluster: false },
+            { version: window.CUCU_VERSION, cluster: false },
             archivioSegnalazioni,
             null,
             false

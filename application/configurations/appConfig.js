@@ -21,7 +21,7 @@ const QRCode = require("qrcode-svg");
  - @param pagesOptions
  */
 const appConfig = (app, serverSession, TEMPORARY_TOKEN, Stanze, allowedOrigins, local, timeout = 3600000, pagesOptions = {
-    version: '1.8.1',
+    version: require('./package.json').version,
     cluster: false
 }, archivioSegnalazioni = null, chiaveSegnalazioni = null, manutenzione = false) => {
 

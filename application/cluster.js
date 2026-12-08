@@ -75,7 +75,7 @@ const clusterApp = async (local, port, allowedOrigins, env = {}, timeout = 36000
     const segnalazioni = new SegnalazioniCluster(database);
 
     appConfig(app, serverSession, TEMPORARY_TOKEN, Stanze, allowedOrigins, local, timeout, {
-        version: env.npm_package_version,
+        version: env.version,
         cluster: true
     }, segnalazioni, env.SEGNALAZIONI_KEY || null, manutenzione);
 

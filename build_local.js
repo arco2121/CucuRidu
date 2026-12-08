@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const ejs = require('ejs');
 const esbuild = require('esbuild');
+const { version: VERSION } = require('./package.json');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -12,7 +13,7 @@ const CARDS_DIR = path.join(ROOT, 'application', 'include', 'cards');
 const NAMES_FILE = path.join(ROOT, 'application', 'include', 'names', 'names.json');
 const MOBILE_WWW = path.join(ROOT, 'mobile', 'www');
 const ANDROID_RES = path.join(ROOT, 'mobile', 'android', 'app', 'src', 'main', 'res');
-const LAN_VERSION = '1.8.1-Lan';
+const LAN_VERSION = `${VERSION}-Lan`;
 
 const FALLBACK_NAMES = {
     names: [
@@ -512,7 +513,7 @@ const renderViews = async (embedded) => {
 
         html = html.replace(
             '</head>',
-            `    <script src="/script/lan/lanEngine.bundle.js"></script>\n    <script src="/script/lan/lanBridge.js"></script>\n</head>`
+            `    <script>window.CUCU_VERSION=${JSON.stringify(LAN_VERSION)}</script>\n    <script src="/script/lan/lanEngine.bundle.js"></script>\n    <script src="/script/lan/lanBridge.js"></script>\n</head>`
         );
 
         fs.writeFileSync(path.join(MOBILE_WWW, item.out), html, 'utf8');
