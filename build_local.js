@@ -13,6 +13,12 @@ const CARDS_DIR = path.join(ROOT, 'application', 'include', 'cards');
 const NAMES_FILE = path.join(ROOT, 'application', 'include', 'names', 'names.json');
 const MOBILE_WWW = path.join(ROOT, 'mobile', 'www');
 const ANDROID_RES = path.join(ROOT, 'mobile', 'android', 'app', 'src', 'main', 'res');
+const syncVersion = (file, regex) => {
+    const full = path.join(ROOT, file);
+    fs.writeFileSync(full, fs.readFileSync(full, 'utf8').replace(regex, `$1${VERSION}$2`));
+};
+syncVersion('desktop/package.json', /("version":\s*")[^"]*(")/);
+syncVersion('mobile/ios/App/App.xcodeproj/project.pbxproj', /(MARKETING_VERSION = )[^;]*(;)/g);
 const LAN_VERSION = `${VERSION}-Lan`;
 
 const FALLBACK_NAMES = {
