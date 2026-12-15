@@ -337,10 +337,10 @@
     width: 28px;
     height: 28px;
     border-radius: 100%;
-    border: solid 2px white;
+    border: dashed 2px white;
     background: var(--accent-color-critical);
     color: white;
-    font-size: 0.8rem;
+    font-size: 1rem;
     line-height: 1;
     cursor: pointer;
 }
