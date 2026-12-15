@@ -19,7 +19,7 @@ const syncVersion = (file, regex) => {
 };
 syncVersion('desktop/package.json', /("version":\s*")[^"]*(")/);
 syncVersion('mobile/ios/App/App.xcodeproj/project.pbxproj', /(MARKETING_VERSION = )[^;]*(;)/g);
-const LAN_VERSION = `${VERSION}-Lan`;
+const LAN_VERSION = `${VERSION} Lan`;
 
 const FALLBACK_NAMES = {
     names: [
