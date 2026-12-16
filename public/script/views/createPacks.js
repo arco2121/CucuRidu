@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     caricaMazzi.addEventListener("click", async () => {
         try {
             if (packsCompletamenti.length !== packsFrasi.length || packsCompletamenti.length + packsFrasi.length === 0)
-                throw new Error("Teso, magari il numero di ambo frasi e completamenti deve essere uguale");
+                throw new Error("Teso, magari il numero di ambo frasi e completamenti deve essere uguale, e soprattutto maggiore a zero, coglione :3");
 
             const risultatiMazzi = [];
             for (const pack of packsFrasi) {
