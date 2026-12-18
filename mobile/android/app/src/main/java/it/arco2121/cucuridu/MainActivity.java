@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Va registrato PRIMA di super.onCreate, altrimenti il JS non vede il plugin LanServer
         registerPlugin(LanServerPlugin.class);
+        registerPlugin(NfcSharePlugin.class);
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);

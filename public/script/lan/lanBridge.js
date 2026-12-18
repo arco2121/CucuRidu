@@ -292,10 +292,12 @@
         });
     };
 
+    let hostServerRunning = false;
     const ensureHostServerStarted = async () => {
         if (!isNativeHost || !LanServer) return hostJoinUrl;
         try {
             const info = await LanServer.start({ httpPort: HTTP_PORT, wsPort: WS_PORT });
+            hostServerRunning = true;
             const rawIp = info?.ip || "";
             const resolvedUrl = info?.joinUrl || info?.httpUrl || (rawIp ? `http://${rawIp}:${HTTP_PORT}` : "");
             hostJoinUrl = isValidLanUrl(resolvedUrl) ? resolvedUrl : "";
@@ -307,6 +309,132 @@
         return hostJoinUrl;
     };
     const hostReadyPromise = isNativeHost ? ensureHostServerStarted() : Promise.resolve(hostJoinUrl);
+
+    // 3b. Condivisione NFC dell'invito (solo Host Android): finche' si e' nella stanza il telefono si
+    // finge un tag NFC col link d'invito, cosi' chi lo avvicina si vede aprire il browser sulla
+    // partita. Su iOS il plugin non esiste (un iPhone non puo' farsi leggere come un tag): nulla
+    // parte e il suggerimento resta nascosto.
+    const NfcShare = isNativeHost ? (window.Capacitor?.Plugins?.NfcShare || null) : null;
+    const NFC_REFRESH_MS = 5000;
+    const nfcState = { stanzaId: "", url: "", active: false, reason: "", timer: null };
+    let nfcSyncing = false;
+
+    const getNfcHintText = () => {
+        if (nfcState.active) return "📲 NFC attivo: avvicina un telefono al tuo per farlo entrare ✨";
+        if (nfcState.reason === "nfc_disabled") {
+            return "NFC spento 😭 Toccami per accenderlo e invitare avvicinando i telefoni";
+        }
+        return "";
+    };
+
+    // Idempotente: scrive solo se qualcosa cambia, cosi' non rimette in moto il MutationObserver
+    const refreshNfcHints = () => {
+        const text = getNfcHintText();
+        const display = text ? "" : "none";
+        document.querySelectorAll("[data-lan-nfc-hint]").forEach((el) => {
+            if (el.textContent !== text) el.textContent = text;
+            if (el.style.display !== display) el.style.display = display;
+            if (!el.dataset.nfcBound) {
+                el.dataset.nfcBound = "1";
+                el.addEventListener("click", () => {
+                    if (nfcState.reason === "nfc_disabled") NfcShare?.openSettings?.().catch(() => {});
+                });
+            }
+        });
+    };
+
+    const applyNfcStatus = (status) => {
+        const active = Boolean(status?.active);
+        const reason = status?.reason || "";
+        if (active === nfcState.active && reason === nfcState.reason) return;
+        nfcState.active = active;
+        nfcState.reason = reason;
+        refreshNfcHints();
+    };
+
+    // Origine (http://IP:porta) a cui gli altri telefoni possono collegarsi adesso. Rileggerla
+    // ogni volta serve perche' Wi-Fi o Hotspot possono accendersi dopo l'ingresso nella stanza
+    const resolveNfcOrigin = async () => {
+        await hostReadyPromise;
+        if (!hostServerRunning) await ensureHostServerStarted();
+        if (!hostServerRunning || !LanServer?.getNetworkInfo) return hostJoinUrl;
+        try {
+            const info = await LanServer.getNetworkInfo({ httpPort: HTTP_PORT, wsPort: WS_PORT });
+            const url = info?.joinUrl || info?.httpUrl || "";
+            return isValidLanUrl(url) ? url : "";
+        } catch {
+            return "";
+        }
+    };
+
+    const syncNfcShare = async () => {
+        if (!NfcShare || !nfcState.stanzaId || nfcSyncing) return;
+        nfcSyncing = true;
+        try {
+            const stanzaId = nfcState.stanzaId;
+            const origin = await resolveNfcOrigin();
+            if (nfcState.stanzaId !== stanzaId) return; // nel frattempo abbiamo smesso
+
+            if (!origin) {
+                // niente Wi-Fi / Hotspot: non c'e' nessun link valido da condividere
+                if (nfcState.url) {
+                    nfcState.url = "";
+                    applyNfcStatus(await NfcShare.stop());
+                }
+                return;
+            }
+
+            // stesso formato del tasto "Condividi" e del QR Code (vedi fragments/wait.js)
+            const url = origin.replace(/\/$/, "") + "/partecipaStanza/" + stanzaId;
+            if (url === nfcState.url && nfcState.active) return;
+            nfcState.url = url;
+            applyNfcStatus(await NfcShare.start({ url }));
+        } catch (e) {
+            console.warn("[LAN] Condivisione NFC:", e?.message || e);
+        } finally {
+            nfcSyncing = false;
+        }
+    };
+
+    const startNfcShare = (stanzaId) => {
+        const id = String(stanzaId || "").trim();
+        if (!NfcShare || !id) return;
+        if (nfcState.stanzaId === id && nfcState.timer) return; // confermaStanza arriva piu' volte
+        nfcState.stanzaId = id;
+        nfcState.url = "";
+        syncNfcShare();
+        if (!nfcState.timer) nfcState.timer = setInterval(syncNfcShare, NFC_REFRESH_MS);
+    };
+
+    const stopNfcShare = () => {
+        if (!NfcShare || (!nfcState.stanzaId && !nfcState.timer)) return;
+        nfcState.stanzaId = "";
+        nfcState.url = "";
+        if (nfcState.timer) {
+            clearInterval(nfcState.timer);
+            nfcState.timer = null;
+        }
+        NfcShare.stop().then(applyNfcStatus).catch(() => {});
+    };
+
+    // Segue la vita della stanza guardando gli eventi che il server manda al giocatore Host
+    const trackNfcRoom = (ev, args) => {
+        if (ev === "confermaStanza") {
+            startNfcShare(args?.[0]?.stanzaId);
+        } else if (ev === "stanzaLasciata" || ev === "stanzaChiusa" || ev === "cacciato"
+            || ev === "partitaTerminata") {
+            stopNfcShare();
+        }
+    };
+
+    if (NfcShare) {
+        // Al rientro nell'app Android ricontrolla l'NFC (l'utente potrebbe averlo acceso dalle impostazioni)
+        (async () => {
+            try { await NfcShare.removeAllListeners?.(); } catch {}
+            try { await NfcShare.addListener("stateChanged", (status) => applyNfcStatus(status)); } catch {}
+        })();
+        window.addEventListener("pagehide", stopNfcShare);
+    }
 
     // 4. Mini-Express in memoria per eseguire il vero appConfig.js
     const createExpressBridge = () => {
@@ -767,6 +895,9 @@
                     }
                 });
 
+                // Suggerimento NFC: compare solo se la condivisione e' attiva (o se l'NFC e' spento)
+                refreshNfcHints();
+
                 // Collega tutti i bottoni con data-lan-refresh-ip
                 document.querySelectorAll("[data-lan-refresh-ip]").forEach((btn) => {
                     if (btn.dataset.lanRefreshBound) return;
@@ -1034,6 +1165,7 @@
         const guestOutbox = [];
 
         const dispatchLocal = (ev, args = []) => {
+            if (NfcShare) trackNfcRoom(ev, args);
             for (const fn of anyListeners) {
                 try { fn(ev, ...args); } catch (e) { console.error(`[LAN:any:${ev}]`, e); }
             }
@@ -1200,6 +1332,7 @@
         refreshHostUrl: ensureHostServerStarted,
         normalizeLanRoute,
         clearSessionData,
-        openExternalUrl
+        openExternalUrl,
+        nfc: { available: Boolean(NfcShare), start: startNfcShare, stop: stopNfcShare, state: nfcState }
     };
 })();

@@ -4,4 +4,6 @@
     <string name="title_activity_main">Cucu Ridu</string>
     <string name="package_name">it.arco2121.cucuridu</string>
     <string name="custom_url_scheme">it.arco2121.cucuridu</string>
+    <string name="nfc_service_description">Invito alla stanza via NFC</string>
+    <string name="nfc_aid_description">Condivide il link della stanza avvicinando i telefoni</string>
 </resources>

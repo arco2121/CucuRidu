@@ -8,6 +8,8 @@
                     <button class="button btn_smallText btn_style_1 sour_gummy_bold btn_doubleBorder" id="shareButton">Condividi</button>
                     <button class="button btn_smallText btn_style_1 sour_gummy_bold btn_doubleBorder" id="showQrcode">QR Code</button>
                 </div>
+                <%# Solo versione LAN su Android: lo gestisce lanBridge.js, altrove resta nascosto %>
+                <h6 class="sour_gummy_regular_italic" data-lan-nfc-hint style="display: none; cursor: pointer"></h6>
             </div>
             <div class="column flex_gap_10">
                 <% if (interroghi) { %>
