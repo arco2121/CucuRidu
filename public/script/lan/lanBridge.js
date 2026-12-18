@@ -320,9 +320,9 @@
     let nfcSyncing = false;
 
     const getNfcHintText = () => {
-        if (nfcState.active) return "📲 NFC attivo: avvicina un telefono al tuo per farlo entrare ✨";
+        if (nfcState.active) return "Avvicina un altro telefono";
         if (nfcState.reason === "nfc_disabled") {
-            return "NFC spento 😭 Toccami per accenderlo e invitare avvicinando i telefoni";
+            return "NFC spento. Toccami per accenderlo";
         }
         return "";
     };
@@ -330,7 +330,7 @@
     // Idempotente: scrive solo se qualcosa cambia, cosi' non rimette in moto il MutationObserver
     const refreshNfcHints = () => {
         const text = getNfcHintText();
-        const display = text ? "" : "none";
+        const display = text ? "flex" : "none";
         document.querySelectorAll("[data-lan-nfc-hint]").forEach((el) => {
             if (el.textContent !== text) el.textContent = text;
             if (el.style.display !== display) el.style.display = display;
@@ -923,6 +923,7 @@
     } else {
         bindLanCustomElements();
     }
+    document.addEventListener("visibilitychange", () => refreshNfcHints());
 
     // 9. Ponte WebSocket LAN per client remoti connessi all'Hotspot dell'Host
     const clientAttachPromises = new Map();
